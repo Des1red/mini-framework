@@ -1,3 +1,16 @@
+// DOM creation helpers.
+//
+// This module provides the framework's element construction API for both
+// HTML and SVG nodes.
+//
+// Responsibilities:
+// - create HTML elements
+// - create SVG elements
+// - apply attributes and properties
+// - attach DOM event handlers
+// - append nested children
+//
+// It is the main low-level DOM utility used by views and UI helpers.
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 function applyAttrs(node, attrs, isSVG) {
@@ -75,10 +88,14 @@ function createNode(tag, attrs = null, children = null, namespace = null) {
   return node;
 }
 
+// el creates a standard HTML element and applies framework attributes,
+// event handlers, and nested children.
 export function el(tag, attrs = null, children = null) {
   return createNode(tag, attrs, children);
 }
 
+// svgEl creates an SVG element using the SVG namespace and applies
+// framework attributes and nested children.
 export function svgEl(tag, attrs = null, children = null) {
   return createNode(tag, attrs, children, SVG_NS);
 }

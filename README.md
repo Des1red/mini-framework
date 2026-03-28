@@ -1,204 +1,384 @@
 # Mini Framework
 
-A lightweight JavaScript SPA micro-framework built on native DOM APIs.
+A lightweight JavaScript SPA micro-framework built with native browser APIs.
 
-It is designed to stay simple, explicit, and reusable without hidden magic.
+It is designed to stay simple, explicit, and reusable without relying on React, Vue, Angular, or other high-level frameworks.
 
 ## Features
 
-- Native DOM rendering with `el()`
-- Explicit SVG support with `svgEl()`
-- Event-driven updates
-- Dynamic view registration
-- Default view support
-- Generic app bootstrap
-- Built-in dialog helpers:
-  - `uiAlert`
-  - `uiConfirm`
-  - `uiPrompt`
+* Native DOM rendering with `el()`
+* Explicit SVG support with `svgEl()`
+* Global event-driven updates with `subscribe()` and `emit()`
+* Dynamic view registration with `registerView()`
+* Default view support
+* URL hash routing
+* Full root rendering for route/view changes
+* Scoped rendering for partial UI updates
+* Built-in dialog helpers:
+
+  * `uiAlert()`
+  * `uiConfirm()`
+  * `uiPrompt()`
 
 ---
 
-# Philosophy
+## Philosophy
 
 This framework is built around a few simple ideas:
 
-- no virtual DOM
-- no hidden reactivity
-- no unnecessary abstraction
-- explicit state updates
-- explicit rendering
-- reusable but small
+* no virtual DOM
+* no hidden reactivity
+* no unnecessary abstraction
+* explicit state updates
+* explicit rendering
+* small reusable building blocks
 
-State changes trigger renders through events.
+State changes trigger renders through explicit events.
+Route changes are synchronized through the URL hash.
 
 ---
 
-# Project Structure
+## Project Structure
 
-Example structure:
+Structure:
 
 ```text
-src/
+mini-framework/
   app/
     init.js
   components/
+    dialog.js
     dom.js
   render/
     render.js
+    scoped.js
   state/
     events.js
     router.js
-  ui/
-    dialog.js
-  views/
-    home.js
-    about.js
-  main.js
+  index.js
+  package.json
+  README.md
 ```
 
-Core Concepts
-1. DOM helpers
-el(tag, attrs, children)
+---
 
-Creates normal HTML elements.
+## How the Framework Works
 
-svgEl(tag, attrs, children)
+The framework has two rendering levels.
 
-Creates SVG elements using the SVG namespace.
+### 1. Full rendering
 
-Example:
+Used for:
 
-import { el, svgEl } from "./components/dom.js";
+* initial app mount
+* route changes
+* full top-level view swaps
 
-const title = el("h1", { text: "Hello" });
+The active view is resolved through the router and rendered into the root container.
 
-const icon = svgEl("svg", { viewBox: "0 0 24 24", width: 24, height: 24 }, [
-  svgEl("circle", { cx: 12, cy: 12, r: 10, fill: "none", stroke: "currentColor" })
-]);
-2. Event system
+### 2. Scoped rendering
 
-The framework uses a simple event-based render model.
+Used for:
 
-subscribe(fn)
+* lists
+* counters
+* footers
+* smaller UI sections inside a view
 
-Adds a listener.
+This lets you update part of a page without redrawing the whole app.
 
-unsubscribe(fn)
+### Overall flow
 
-Removes a listener.
-
-emit()
-
-Triggers all listeners.
-
-Example:
-
-import { emit } from "./state/events.js";
-
-function updateSomething() {
-  // change state
-  emit();
-}
-3. Router / view registry
-
-Views are registered dynamically.
-
-registerView({ key, label, renderer, isDefault })
-
-Registers a view.
-
-key: internal route/view key
-label: display label for navigation
-renderer: function that renders the view
-isDefault: optional boolean
-initializeRouter()
-
-Initializes the router after all views are registered.
-
-getView()
-
-Returns the current active view key.
-
-setView(key)
-
-Changes the current view and triggers a render.
-
-getRoutes()
-
-Returns registered routes in this shape:
-
-[
-  { key: "home", label: "Home" },
-  { key: "about", label: "About" }
-]
-4. Renderer
-
-The renderer reads the current active view and calls its registered render function.
-
-Example responsibility:
-
-clear container
-resolve current view
-render matching view
-handle missing views safely
-5. App bootstrap
-```js
-initApp(container)
-```
-
-Initializes the framework:
-
--validates the container
--initializes the router
--subscribes the renderer
--runs the first render
-
-### How Rendering Works
-
-The flow is:
-
+```text
 register views
 -> init app
 -> initialize router
--> render default view
+-> sync current route from URL
+-> render active view
 
 later:
-setView(...)
+state change
 -> emit()
 -> subscribed render runs again
-Basic Usage
-1. Create views
-views/home.js
+
+route change
+-> setView(key)
+-> URL hash changes
+-> hashchange updates current route
+-> emit()
+-> root render runs again
+```
+
+---
+
+## Public API Overview
+
+The framework exports the following public API from `index.js`:
+
+* `initApp`
+* `registerView`
+* `initializeRouter`
+* `getView`
+* `setView`
+* `getDefaultView`
+* `getViewRenderer`
+* `getRoutes`
+* `getViewList`
+* `subscribe`
+* `unsubscribe`
+* `emit`
+* `el`
+* `svgEl`
+* `uiAlert`
+* `uiConfirm`
+* `uiPrompt`
+* `createScopedRenderer`
+
+---
+
+## Creating Elements
+
+### `el(tag, attrs, children)`
+
+Creates a standard HTML element.
+
+### Example
+
 ```js
-import { el } from "../components/dom.js";
+import { el } from "mini-framework";
 
-export function renderHome(container) {
-  container.appendChild(
-    el("div", null, [
-      el("h1", { text: "Home" }),
-      el("p", { text: "Welcome to the app." })
-    ])
-  );
-}
-views/about.js
-import { el } from "../components/dom.js";
+const title = el("h1", { text: "Hello" });
+```
 
-export function renderAbout(container) {
-  container.appendChild(
-    el("div", null, [
-      el("h1", { text: "About" }),
-      el("p", { text: "This is the about page." })
-    ])
-  );
+---
+
+## Adding Attributes
+
+Attributes and properties are passed through the `attrs` object.
+
+### Example
+
+```js
+import { el } from "mini-framework";
+
+const input = el("input", {
+  type: "text",
+  value: "hello",
+  class: "field",
+  placeholder: "Write something"
+});
+```
+
+### Supported attribute styles
+
+Examples include:
+
+* `class`
+* `text`
+* `html`
+* `value`
+* `type`
+* `checked`
+* `placeholder`
+* DOM properties when supported by the node
+
+---
+
+## Creating Events
+
+Events are declared through `on...` attributes.
+
+### Example
+
+```js
+import { el } from "mini-framework";
+
+const button = el("button", {
+  text: "Click me",
+  onclick: () => {
+    console.log("clicked");
+  }
+});
+```
+
+You can use any DOM event in this style, such as:
+
+* `onclick`
+* `oninput`
+* `onchange`
+* `ondblclick`
+* `onkeydown`
+
+---
+
+## Nesting Elements
+
+Children can be passed as a single node or an array of nodes.
+
+### Example
+
+```js
+import { el } from "mini-framework";
+
+const card = el("div", { class: "card" }, [
+  el("h2", { text: "Title" }),
+  el("p", { text: "Description text" }),
+  el("button", { text: "Open" })
+]);
+```
+
+You can also pass plain text-like values as children.
+
+### Example
+
+```js
+const item = el("li", null, ["Todo item"]);
+```
+
+---
+
+## SVG Support
+
+### `svgEl(tag, attrs, children)`
+
+Creates an SVG element using the SVG namespace.
+
+### Example
+
+```js
+import { svgEl } from "mini-framework";
+
+const icon = svgEl("svg", { viewBox: "0 0 24 24", width: 24, height: 24 }, [
+  svgEl("circle", {
+    cx: 12,
+    cy: 12,
+    r: 10,
+    fill: "none",
+    stroke: "currentColor"
+  })
+]);
+```
+
+---
+
+## Event System
+
+The framework provides a simple global update system.
+
+### `subscribe(fn)`
+
+Registers a listener.
+
+### `unsubscribe(fn)`
+
+Removes a listener.
+
+### `emit()`
+
+Triggers all listeners.
+
+### Example
+
+```js
+import { emit } from "mini-framework";
+
+let count = 0;
+
+export function increment() {
+  count += 1;
+  emit();
 }
 ```
-2. Register views
-main.js
-```js
-import { registerView } from "./state/router.js";
-import { initApp } from "./app/init.js";
 
+This is typically used after changing shared state.
+
+---
+
+## Routing
+
+The framework uses hash-based routing.
+
+### Why hash routing
+
+It allows:
+
+* route persistence on refresh
+* browser back/forward support
+* simple SPA routing without server route configuration
+
+### Route behavior
+
+If your default view is `all`:
+
+* `#/` -> default view
+* `#/active` -> `active`
+* `#/completed` -> `completed`
+
+### Registering views
+
+```js
+import { registerView } from "mini-framework";
+
+registerView({
+  key: "all",
+  label: "All",
+  renderer: renderAll,
+  isDefault: true
+});
+
+registerView({
+  key: "active",
+  label: "Active",
+  renderer: renderActive
+});
+
+registerView({
+  key: "completed",
+  label: "Completed",
+  renderer: renderCompleted
+});
+```
+
+### Changing views
+
+```js
+import { setView } from "mini-framework";
+
+setView("active");
+```
+
+That updates the URL hash and route state.
+
+### Reading routes for navigation
+
+```js
+import { getRoutes } from "mini-framework";
+
+const routes = getRoutes();
+```
+
+Returned shape:
+
+```js
+[
+  { key: "all", label: "All", hash: "#/" },
+  { key: "active", label: "Active", hash: "#/active" },
+  { key: "completed", label: "Completed", hash: "#/completed" }
+]
+```
+
+---
+
+## Full Rendering
+
+### `initApp(container)`
+
+Bootstraps the framework and connects the root container to the router and root renderer.
+
+### Example
+
+```js
+import { initApp, registerView } from "mini-framework";
 import { renderHome } from "./views/home.js";
 import { renderAbout } from "./views/about.js";
 
@@ -217,65 +397,79 @@ registerView({
 
 initApp(document.getElementById("app"));
 ```
-3. Switch views
 
-Example:
+This initializes the router, subscribes the root renderer, and performs the first render.
+
+---
+
+## Scoped Rendering
+
+### `createScopedRenderer(container, renderFn)`
+
+Creates a local renderer for one specific container.
+
+Use it when only part of a view should update.
+
+### Example
+
 ```js
-import { setView } from "./state/router.js";
+import { el, createScopedRenderer } from "mini-framework";
 
-setView("about");
-```
-This updates the active view and triggers a re-render.
-
-Building Navigation
-
-Use getRoutes() to build a dynamic navbar or sidebar.
-
-Example:
-```js
-import { el } from "../components/dom.js";
-import { getRoutes, getView, setView } from "../state/router.js";
-
-export function renderNav(container) {
-  const current = getView();
-  const routes = getRoutes();
-
-  const nav = el("nav", { class: "nav" }, 
-    routes.map(route =>
-      el("button", {
-        class: route.key === current ? "active" : "",
-        text: route.label,
-        onclick: () => setView(route.key)
-      })
-    )
-  );
-
-  container.appendChild(nav);
+function renderCounterSection(container) {
+  container.appendChild(el("p", { text: "Counter section" }));
 }
+
+const root = document.getElementById("counter-root");
+const scoped = createScopedRenderer(root, renderCounterSection);
+
+scoped.render();
 ```
 
-The framework does not force a navbar design.
-It only provides the route data and view switching.
+### Typical use cases
 
-### Dialog Helpers
-uiAlert(message, options)
+* todo list body
+* footer
+* counters
+* filters
+* small independent sections inside a larger view
 
-Shows a simple alert dialog.
+---
+
+## Dialog Helpers
+
+### `uiAlert(message, options)`
+
+Shows an alert dialog.
+
+```js
+import { uiAlert } from "mini-framework";
 
 await uiAlert("Saved successfully");
-uiConfirm(message, options)
+```
 
-Shows a confirmation dialog and resolves to true or false.
+### `uiConfirm(message, options)`
+
+Shows a confirmation dialog and resolves to `true` or `false`.
+
+```js
+import { uiConfirm } from "mini-framework";
 
 const ok = await uiConfirm("Delete this item?");
-uiPrompt(message, options)
+```
 
-Shows a prompt dialog and resolves to a value or null.
+### `uiPrompt(message, options)`
+
+Shows an input dialog and resolves to a submitted value or `null`.
+
+```js
+import { uiPrompt } from "mini-framework";
 
 const name = await uiPrompt("Enter your name");
+```
 
 Custom number prompt:
 
+```js
 const hours = await uiPrompt("Hours per day?", {
   defaultValue: 2,
   inputType: "number",
@@ -284,100 +478,152 @@ const hours = await uiPrompt("Hours per day?", {
     max: 24
   }
 });
-DOM Helper API
-el(tag, attrs, children)
-Supported attributes
+```
 
-Common examples:
+---
 
-class
-text
-html
-onclick
-value
-type
-any normal DOM attribute/property
+## Example App Structure
 
-Example:
+```text
+my-app/
+  index.html
+  main.js
+  views/
+    all.js
+    active.js
+    completed.js
+  state/
+    todos.js
+```
 
-el("button", {
-  class: "btn",
-  text: "Click me",
-  onclick: () => console.log("clicked")
+### Example `main.js`
+
+```js
+import { initApp, registerView } from "mini-framework";
+import { renderAll } from "./views/all.js";
+import { renderActive } from "./views/active.js";
+import { renderCompleted } from "./views/completed.js";
+
+registerView({
+  key: "all",
+  label: "All",
+  renderer: renderAll,
+  isDefault: true
 });
-svgEl(tag, attrs, children)
 
-Example:
+registerView({
+  key: "active",
+  label: "Active",
+  renderer: renderActive
+});
 
-svgEl("svg", { viewBox: "0 0 24 24" }, [
-  svgEl("path", { d: "M5 12h14", stroke: "currentColor" })
-]);
-Example State Flow
+registerView({
+  key: "completed",
+  label: "Completed",
+  renderer: renderCompleted
+});
 
-This framework does not enforce one global store.
+initApp(document.getElementById("app"));
+```
 
-A simple pattern is:
+---
 
-import { emit } from "./events.js";
+## Example State Module
 
-let count = 0;
+The framework does not force one global store shape.
+A simple shared state module works well.
 
-export function getCount() {
-  return count;
+```js
+import { emit } from "mini-framework";
+
+let todos = [];
+
+export function getTodos() {
+  return todos;
 }
 
-export function setCount(value) {
-  count = value;
+export function addTodo(text) {
+  todos.push({
+    id: crypto.randomUUID(),
+    text,
+    completed: false
+  });
+
   emit();
 }
-
-### Usage:
-```js
-import { getCount, setCount } from "../state/counter.js";
-import { el } from "../components/dom.js";
-
-export function renderCounter(container) {
-  container.appendChild(
-    el("div", null, [
-      el("p", { text: `Count: ${getCount()}` }),
-      el("button", {
-        text: "Increase",
-        onclick: () => setCount(getCount() + 1)
-      })
-    ])
-  );
-}
 ```
-Rules of Use
-Register all views before calling initApp()
+
+---
+
+## Rules of Use
+
+### Register views before calling `initApp()`
 
 Correct:
 
+```js
 registerView(...);
 registerView(...);
 initApp(container);
+```
 
 Wrong:
 
+```js
 initApp(container);
 registerView(...);
-Always call emit() after changing state
+```
 
-If state changes without emit(), the UI will not re-render.
+### Call `emit()` after shared state changes
 
-Use svgEl() for SVG
+If state changes without `emit()`, the subscribed UI will not rerender.
 
-Do not rely on el() for SVG creation.
+### Use `svgEl()` for SVG nodes
 
-Current Limitations
+Do not create SVG through `el()`.
 
-This is a minimal framework.
+### Use scoped rendering when full rerender would be too broad
 
-Current version does not yet include:
+Scoped rendering is useful for preserving control over smaller sections of the UI.
 
-browser URL routing
-nested routes
-automatic view cleanup lifecycle
-diffing
-virtual DOM
-built-in global state manager
+---
+
+## Current Limitations
+
+This framework is intentionally minimal.
+
+It does not currently include:
+
+* virtual DOM
+* diffing
+* template compiler
+* nested route trees
+* built-in global store abstraction
+* automatic component lifecycle system
+
+---
+
+## Recommended Use Cases
+
+This framework is a good fit for:
+
+* small SPAs
+* TodoMVC-style apps
+* student projects
+* internal tools
+* apps that prefer explicit DOM control
+
+---
+
+## Summary
+
+Mini Framework gives you a simple way to build browser apps using:
+
+* native DOM creation
+* explicit route registration
+* URL-synced navigation
+* manual state updates
+* full or scoped rendering
+* lightweight dialog helpers
+
+It is intentionally small, explicit, and framework-first.

@@ -1,3 +1,17 @@
+// Dialog utilities built on top of the DOM helpers.
+//
+// This module provides reusable dialog helpers for common interaction flows:
+// - alerts
+// - confirmations
+// - prompts
+//
+// Responsibilities:
+// - create dialog overlays and modal shells
+// - handle dialog close behavior
+// - resolve dialog results through Promises
+//
+// These helpers are optional framework utilities and are not required by the
+// routing or rendering core.
 import { el } from "./dom.js";
 
 function createDialogShell(content, options = {}) {
@@ -26,6 +40,7 @@ function createDialogShell(content, options = {}) {
   return { overlay, modal, close };
 }
 
+// uiAlert shows a simple modal alert and resolves when dismissed.
 export function uiAlert(message, options = {}) {
   const {
     okText = "OK",
@@ -57,6 +72,8 @@ export function uiAlert(message, options = {}) {
   });
 }
 
+// uiConfirm shows a confirmation dialog and resolves to true or false
+// depending on the user's choice.
 export function uiConfirm(message, options = {}) {
   const {
     confirmText = "Continue",
@@ -101,6 +118,8 @@ export function uiConfirm(message, options = {}) {
   });
 }
 
+// uiPrompt shows an input dialog and resolves to the submitted value,
+// or null if cancelled.
 export function uiPrompt(message, options = {}) {
   const {
     defaultValue = "",

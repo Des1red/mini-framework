@@ -12,12 +12,18 @@
 import { el } from "../components/dom.js";
 import { getView, getViewRenderer } from "../state/router.js";
 
+let activeCleanup = null;
 // render performs a full redraw of the root app container for the active view.
 //
 // Use this renderer for top-level route changes and full app view swaps.
 export function render(container) {
   const view = getView();
   const renderer = getViewRenderer(view);
+
+  if (typeof activeCleanup === "function") {
+    activeCleanup();
+    activeCleanup = null;
+  }
 
   container.style.transition = "opacity 0.15s ease";
   container.style.opacity = "0";
@@ -30,7 +36,11 @@ export function render(container) {
     if (!renderer) {
       main.appendChild(el("p", { text: `View "${view}" is not registered.` }));
     } else {
-      renderer(main);
+      const cleanup = renderer(main);
+
+      if (typeof cleanup === "function") {
+        activeCleanup = cleanup;
+      }
     }
 
     requestAnimationFrame(() => {

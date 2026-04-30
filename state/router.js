@@ -145,14 +145,14 @@ export function setView(key) {
     throw new Error(`setView: view "${normalizedKey}" is not registered`);
   }
 
-  if (currentView === normalizedKey && window.location.hash === makeHash(normalizedKey)) {
+  const nextHash = makeHash(normalizedKey);
+
+  if (window.location.hash === nextHash) {
     return;
   }
 
-  currentView = normalizedKey;
-  window.location.hash = makeHash(normalizedKey);
+  window.location.hash = nextHash;
 }
-
 // getDefaultView returns the configured default route key.
 export function getDefaultView() {
   return defaultView;
